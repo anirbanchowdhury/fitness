@@ -127,22 +127,24 @@ const PROTO={
   {n:4,w:4,sp:[13.5],r:3},{n:3,w:4,sp:[13.5],r:3,easy:1},{n:5,w:3,sp:[13.5],r:2.5},{n:5,w:3,sp:[13.5],r:2.5},{n:3,w:2,sp:[13.5],r:2,early:1},{opt:1}],
  tempo:[{n:2,m:10,v:11.0,r:2},{n:2,m:11,v:11.0,r:2},{n:2,m:12,v:11.2,r:2},{n:2,m:9,v:11.0,r:2,easy:1},{n:2,m:12,v:11.3,r:2},{n:2,m:13,v:11.4,r:3},
   {n:2,m:14,v:11.5,r:3},{n:2,m:10,v:11.4,r:2,easy:1},{n:2,m:14,v:11.6,r:3},{n:1,m:24,v:11.5,r:0},{n:1,m:28,v:11.6,r:0},{n:1,m:28,v:11.8,r:0,test:1}]};
-function stage(w,T){let k=1;const sid=T==='vo2'?0:2;for(let u=PS;u<w;u++){const l=S.logs[`w${u}-${sid}`];if(l&&l.fin!=='no')k++}return k}
+/* k = stage due in week w; tried = that stage was already logged earlier as "No, repeat". Unlogged weeks never count as a repeat. */
+function stg(w,T){let k=1,tried=false;const sid=T==='vo2'?0:2;for(let u=PS;u<w;u++){const l=S.logs[`w${u}-${sid}`];if(l){if(l.fin!=='no'){k++;tried=false}else tried=true}}return{k,tried}}
+const stage=(w,T)=>stg(w,T).k;
 const FINNOTE='Could not finish properly? Choose "No, repeat this protocol" when saving and this same stage comes up again next time.';
 function proto(w){
- const out=[],kt=stage(w,'tempo'),kv=stage(w,'vo2'),rp=k=>k<w-PS+1?' (repeat)':'';
+ const out=[],kt=stage(w,'tempo'),kv=stage(w,'vo2'),rp=T=>stg(w,T).tried?' (repeat)':'';
  if(kt<=12){const t=PROTO.tempo[kt-1],cont=t.n===1,M=Math.round(10+t.n*t.m+(t.n-1)*t.r);
   out.push({id:`w${w}-2`,kind:'run',slot:'tempo',tag:t.test?'5.5 km test':'Tempo',mins:M,
-   title:`Tempo wk${kt}/12: ${t.test?`${t.m} min test @ ${t.v.toFixed(1)}`:cont?`${t.m} min continuous @ ${t.v.toFixed(1)}`:`${t.n} × ${t.m} min @ ${t.v.toFixed(1)}`}${t.easy?' (easier)':''}${rp(kt)}`,
+   title:`Tempo wk${kt}/12: ${t.test?`${t.m} min test @ ${t.v.toFixed(1)}`:cont?`${t.m} min continuous @ ${t.v.toFixed(1)}`:`${t.n} × ${t.m} min @ ${t.v.toFixed(1)}`}${t.easy?' (easier)':''}${rp('tempo')}`,
    steps:['Warm-up 5 min easy',cont?`${t.m} min continuous @ ${t.v.toFixed(1)} km/h, incline 1%, no rest. Should feel about 7/10`:`${t.n} blocks of ${t.m} min @ ${t.v.toFixed(1)} km/h, incline 1%. Should feel about 7/10`,
     ...(cont?[]:[`Rest ${t.r} min between blocks @ 7 km/h jog (or walk at about 5 km/h)`]),'Cool-down 5 min easy',
     t.test?'Take 1–2 easy days before this test. If 11.8 feels too hard early, run the first 20 min @ 11.6 and the last 8 min @ 11.8.':'If it hits 8/10, drop 0.2 km/h or repeat the previous week.',FINNOTE],
    plan:{warm:'5 min',spd:t.v,rec:cont?'':7,reps:t.n,wmin:t.m,rmin:t.r,inc:1,dist:t.test?5.5:'',dur:M,fin:'yes'}})}
  if(kv<=12){const q=PROTO.vo2[kv-1];
-  if(q.opt)out.push({id:`w${w}-0`,kind:'run',slot:'vo2',tag:'VO2 max',mins:20,title:`VO2 max wk${kv}/12: skip or easy jog${rp(kv)}`,
+  if(q.opt)out.push({id:`w${w}-0`,kind:'run',slot:'vo2',tag:'VO2 max',mins:20,title:`VO2 max wk${kv}/12: skip or easy jog${rp('vo2')}`,
    steps:['Skip this session, or','15–20 min easy jog @ 8 km/h, incline 1%'],plan:{warm:'',spd:8,reps:1,wmin:20,inc:1,dur:20,fin:'yes'}});
   else{const st=q.sp.map(x=>x.toFixed(1)).join(' / '),M=Math.round(10+q.n*q.w+(q.n-1)*q.r);
-   out.push({id:`w${w}-0`,kind:'run',slot:'vo2',tag:'VO2 max',mins:M,title:`VO2 max wk${kv}/12: ${q.n} × ${q.w} min @ ${st}${q.easy?' (easier)':''}${rp(kv)}`,
+   out.push({id:`w${w}-0`,kind:'run',slot:'vo2',tag:'VO2 max',mins:M,title:`VO2 max wk${kv}/12: ${q.n} × ${q.w} min @ ${st}${q.easy?' (easier)':''}${rp('vo2')}`,
     steps:['Warm-up 5 min easy',`${q.n} reps of ${q.w} min @ ${st} km/h, incline 1% (hard, RPE 8–9)`,`Rest ${q.r} min between reps @ 7 km/h jog`,'Skip the rest after the last rep and go straight to the cool-down','Cool-down 5 min easy',...(q.early?['Do this one early in the week']:[]),FINNOTE],
     plan:{warm:'5 min',spd:q.sp[0],spds:q.sp.length>1?st:'',rec:7,reps:q.n,wmin:q.w,rmin:q.r,inc:1,dur:M,fin:'yes'}})}}
  return out}
