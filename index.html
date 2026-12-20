@@ -1,4 +1,3 @@
-
 <!doctype html>
 <html lang="en">
 <head>
@@ -52,7 +51,7 @@ button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visi
  <h2 id="wkTitle" style="margin-top:10px"></h2><p class="muted" id="wkFocus"></p>
  <div class="bar"><div id="wkBar"></div></div><div class="muted" id="wkText"></div></div>
  <div id="sessions"></div>
- <div class="notice"><b>Weekly rhythm:</b> each week has a tempo run, a VO2 max run, pull-up ladders and pull-up volume. Do them in any order (use ↑ ↓ to reorder what is left) and keep at least 2 days between hard runs. Weeks 5 and 9 are easy weeks: one easy run and a max pull-up test. Warm-up and cool-down stay at 5 min. Save a run as “Too hard” and upcoming speeds drop 0.3 km/h and the next session gets an extra rest day; “Too easy” raises them by 0.2. Clearing a log reverses its effect. Stop if pain changes your stride.</div>
+ <div class="notice"><b>Weekly rhythm:</b> each week has a tempo run, a VO2 max run, pull-up ladders and pull-up volume. Do them in any order (use ↑ ↓ to reorder what is left) and keep at least 2 days between hard runs. Weeks 5 and 9 are easy weeks: one easy run and a max pull-up test. From week 10 the tempo and VO2 max runs follow your 12-stage protocol. Warm-up and cool-down stay at 5 min. Save a run as “Too hard” and upcoming speeds drop 0.3 km/h and the next session gets an extra rest day; “Too easy” raises them by 0.2. Clearing a log reverses its effect. Stop if pain changes your stride.</div>
 </section>
 <section id="log" hidden>
  <div class="panel"><h2>Record a session</h2>
@@ -80,7 +79,7 @@ button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visi
 </section>
 </main>
 <script>
-const GOAL=11.8,N=20,KEY='run28_pull20_v2',CK=KEY+'_sync',$=s=>document.querySelector(s),r1=x=>Math.round(x*10)/10;
+const GOAL=11.8,N=24,N0=20,PS=9,KEY='run28_pull20_v2',CK=KEY+'_sync',$=s=>document.querySelector(s),r1=x=>Math.round(x*10)/10;
 const ADJ={easy:.2,ok:0,hard:-.3};
 const FOCUS=['Month 1: 2 VO2 worksets. Learn a hard but repeatable effort.','Month 2: 3 VO2 worksets. Keep every 4-min rep at the same speed.','Month 3: the full 4 worksets. Hold form on the last rep.','Month 4: hold 4 worksets while speed rises. Tempo rehearses race pace.','Month 5: sharpen for the 5.5 km goal attempt in week 20.'];
 const PH=[4,8],GAP={tempo:2,pu2:2,vo2:1,pu1:1,easy:1,putest:2},NAME={tempo:'Tempo run',pu2:'Pull-up ladders',vo2:'VO2 max run',pu1:'Pull-up volume',easy:'Easy run',putest:'Max pull-up test'};
@@ -101,7 +100,7 @@ const keep=(id,why)=>{const l=S.logs[id];if(!l)return;S.hist.unshift({id,at:Date
 const same=(a,b)=>{const f=x=>JSON.stringify({...x,u:0});return f(a)===f(b)};
 /* speed offset is derived from the logs, so clearing or moving a log always reverses its effect */
 const off=()=>{let t=0;for(const [id,l] of Object.entries(S.logs))if(l.kind==='run'&&slotOf(id,l)!=='easy')t+=ADJ[l.feel]||0;return Math.max(-1.5,Math.min(1.5,r1(t)))};
-const sp=w=>Math.min(12.5,Math.max(7,r1(S.v0+(GOAL-S.v0)*w/(N-1)+off())));
+const sp=w=>Math.min(12.5,Math.max(7,r1(S.v0+(GOAL-S.v0)*w/(N0-1)+off())));
 function curMax(){const l=Object.values(S.logs).filter(x=>x.kind==='pu'&&x.max).sort((a,b)=>a.date<b.date?-1:1);return l.length?+l.at(-1).max:+S.pu0}
 function runs(w){
  const test=w%5===4,v=sp(w),n=test?2:[2,3,4][Math.min(2,Math.floor(w/4))],T=Math.min(20,10+Math.round(w*.6)),tv=w===N-1?GOAL:v,rc=r1(v-2),M=7+7*n;
@@ -114,14 +113,42 @@ function runs(w){
   steps:['Warm-up 5 min easy',`${T} min continuous @ ${r1(v-.6)} km/h, incline 1%. Controlled-hard (RPE 6–7)`,'Cool-down 5 min easy'],plan:{warm:'5 min',spd:r1(v-.6),reps:1,inc:1,dur:T+10}};
  return [vo2,tmp]}
 function pulls(w){
- const m=curMax(),test=w%5===4,tgt=Math.min(20,Math.round(S.pu0+(20-S.pu0)*(w+1)/N)),k=Math.max(2,Math.round(m*.5)),h=Math.max(2,Math.round(m*.6));
+ const m=curMax(),test=w%5===4,tgt=Math.min(20,Math.round(S.pu0+(20-S.pu0)*(w+1)/N0)),k=Math.max(2,Math.round(m*.5)),h=Math.max(2,Math.round(m*.6));
  const vol=m<3?{t:'5 × 3 slow negatives',s:['Jump or step to the top, lower over 5 sec','5 sets of 3, rest 2 min'],p:'3,3,3,3,3'}
   :test?{t:'Light volume',s:[`3 sets of ${k} strict reps`,'Rest 2 min. Stay fresh for the test'],p:`${k},${k},${k}`}
   :{t:`Volume: 5 × ${h}`,s:[`5 sets of ${h} strict reps, rest 2 min`,'Add 1 rep to every set when all 5 sets feel smooth'],p:Array(5).fill(h).join()};
  const b=test?{t:`Max test (target ${tgt}+)`,s:['Warm up with 2 easy sets of 2','One all-out strict set, full hang to chin over bar','Log the number as "Max strict reps"'],p:''}
   :{t:`Ladders up to ${k}`,s:[`Ladder 1, 2 … ${k} reps (rest = reps × 10 sec)`,'Do 2 ladders, strict form, no kipping',`Week target max: ${tgt}`],p:''};
  return [{id:`w${w}-3`,kind:'pu',slot:'pu1',day:'Sun',tag:'Pull-ups',title:vol.t,mins:15,steps:vol.s,plan:{sets:vol.p,dur:15}},{id:`w${w}-4`,kind:'pu',slot:'pu2',day:'Wed/Thu',tag:'Pull-ups',title:b.t,mins:15,steps:b.s,plan:{sets:b.p,dur:15}}]}
-const week=w=>{if(PH.includes(w))return light(w);const [v,t]=runs(w),[a,b]=pulls(w);return [t,b,v,a]};
+/* ---- Run protocol from week 10 (index 9): 12 stages for VO2 max and tempo. Each type advances one stage per finished session;
+   a session saved as "No, repeat" (or never logged) keeps the same stage for next time. Pull-ups are untouched. ---- */
+const PROTO={
+ vo2:[{n:3,w:4,sp:[13.5,13.5,13.2],r:3},{n:3,w:4,sp:[13.5],r:3},{n:3,w:4,sp:[13.5],r:3},{n:3,w:4,sp:[13.2],r:3,easy:1},{n:4,w:4,sp:[13.2],r:3},{n:4,w:4,sp:[13.5,13.5,13.2,13.2],r:3},
+  {n:4,w:4,sp:[13.5],r:3},{n:3,w:4,sp:[13.5],r:3,easy:1},{n:5,w:3,sp:[13.5],r:2.5},{n:5,w:3,sp:[13.5],r:2.5},{n:3,w:2,sp:[13.5],r:2,early:1},{opt:1}],
+ tempo:[{n:2,m:10,v:11.0,r:2},{n:2,m:11,v:11.0,r:2},{n:2,m:12,v:11.2,r:2},{n:2,m:9,v:11.0,r:2,easy:1},{n:2,m:12,v:11.3,r:2},{n:2,m:13,v:11.4,r:3},
+  {n:2,m:14,v:11.5,r:3},{n:2,m:10,v:11.4,r:2,easy:1},{n:2,m:14,v:11.6,r:3},{n:1,m:24,v:11.5,r:0},{n:1,m:28,v:11.6,r:0},{n:1,m:28,v:11.8,r:0,test:1}]};
+function stage(w,T){let k=1;const sid=T==='vo2'?0:2;for(let u=PS;u<w;u++){const l=S.logs[`w${u}-${sid}`];if(l&&l.fin!=='no')k++}return k}
+const FINNOTE='Could not finish properly? Choose "No, repeat this protocol" when saving and this same stage comes up again next time.';
+function proto(w){
+ const out=[],kt=stage(w,'tempo'),kv=stage(w,'vo2'),rp=k=>k<w-PS+1?' (repeat)':'';
+ if(kt<=12){const t=PROTO.tempo[kt-1],cont=t.n===1,M=Math.round(10+t.n*t.m+(t.n-1)*t.r);
+  out.push({id:`w${w}-2`,kind:'run',slot:'tempo',tag:t.test?'5.5 km test':'Tempo',mins:M,
+   title:`Tempo wk${kt}/12: ${t.test?`${t.m} min test @ ${t.v.toFixed(1)}`:cont?`${t.m} min continuous @ ${t.v.toFixed(1)}`:`${t.n} × ${t.m} min @ ${t.v.toFixed(1)}`}${t.easy?' (easier)':''}${rp(kt)}`,
+   steps:['Warm-up 5 min easy',cont?`${t.m} min continuous @ ${t.v.toFixed(1)} km/h, incline 1%, no rest. Should feel about 7/10`:`${t.n} blocks of ${t.m} min @ ${t.v.toFixed(1)} km/h, incline 1%. Should feel about 7/10`,
+    ...(cont?[]:[`Rest ${t.r} min between blocks @ 7 km/h jog (or walk at about 5 km/h)`]),'Cool-down 5 min easy',
+    t.test?'Take 1–2 easy days before this test. If 11.8 feels too hard early, run the first 20 min @ 11.6 and the last 8 min @ 11.8.':'If it hits 8/10, drop 0.2 km/h or repeat the previous week.',FINNOTE],
+   plan:{warm:'5 min',spd:t.v,rec:cont?'':7,reps:t.n,wmin:t.m,rmin:t.r,inc:1,dist:t.test?5.5:'',dur:M,fin:'yes'}})}
+ if(kv<=12){const q=PROTO.vo2[kv-1];
+  if(q.opt)out.push({id:`w${w}-0`,kind:'run',slot:'vo2',tag:'VO2 max',mins:20,title:`VO2 max wk${kv}/12: skip or easy jog${rp(kv)}`,
+   steps:['Skip this session, or','15–20 min easy jog @ 8 km/h, incline 1%'],plan:{warm:'',spd:8,reps:1,wmin:20,inc:1,dur:20,fin:'yes'}});
+  else{const st=q.sp.map(x=>x.toFixed(1)).join(' / '),M=Math.round(10+q.n*q.w+(q.n-1)*q.r);
+   out.push({id:`w${w}-0`,kind:'run',slot:'vo2',tag:'VO2 max',mins:M,title:`VO2 max wk${kv}/12: ${q.n} × ${q.w} min @ ${st}${q.easy?' (easier)':''}${rp(kv)}`,
+    steps:['Warm-up 5 min easy',`${q.n} reps of ${q.w} min @ ${st} km/h, incline 1% (hard, RPE 8–9)`,`Rest ${q.r} min between reps @ 7 km/h jog`,'Skip the rest after the last rep and go straight to the cool-down','Cool-down 5 min easy',...(q.early?['Do this one early in the week']:[]),FINNOTE],
+    plan:{warm:'5 min',spd:q.sp[0],spds:q.sp.length>1?st:'',rec:7,reps:q.n,wmin:q.w,rmin:q.r,inc:1,dur:M,fin:'yes'}})}}
+ return out}
+const week=w=>{if(PH.includes(w))return light(w);const [a,b]=pulls(w);
+ if(w>=PS){const r=proto(w);if(w>=PS+12&&!r.length)return [];return r.filter(x=>x.slot==='tempo').concat([b],r.filter(x=>x.slot==='vo2'),[a])}
+ const [v,t]=runs(w);return [t,b,v,a]};
 function light(w){const v=Math.max(6,r1(sp(w)-2.5));return [
  {id:`w${w}-5`,kind:'run',slot:'easy',tag:'Easy',title:'Easy run',mins:30,steps:['Warm-up 5 min easy',`20 min easy and conversational @ ~${v} km/h, incline 1%. Comfortable effort (RPE 3–4)`,'Cool-down 5 min easy'],plan:{warm:'5 min',spd:v,reps:1,inc:1,dur:30}},
  {id:`w${w}-4`,kind:'pu',slot:'putest',tag:'Test',title:'Max pull-ups test',mins:15,steps:['Warm up with 2 easy sets of 2','One all-out strict set, full hang to chin over bar','Log the number as "Max strict reps"'],plan:{sets:'',dur:15}}]}
@@ -137,6 +164,10 @@ const fmtD=d=>new Date(d+'T00:00:00Z').toLocaleDateString('en-GB',{weekday:'shor
 const weekNo=id=>+/^w(\d+)-/.exec(id)[1];
 function prefill(s){
  const w=weekNo(s.id),ph=PH.includes(w);
+ if(s.kind==='run'&&w>=PS&&/-[02]$/.test(s.id)){
+  const e=Object.entries(S.logs).filter(([id,l])=>id!==s.id&&l.kind==='run'&&slotOf(id,l)===s.slot).sort((a,b)=>a[1].date<b[1].date?1:a[1].date>b[1].date?-1:(b[1].u||0)-(a[1].u||0));
+  if(!e.length)return null;const [id,l]=e[0];
+  return{v:{},hint:`Last time: ${slotLabel(id)}, ${fmtD(l.date)}${l.effort?` · effort ${esc(l.effort)}/10`:''}${l.fin==='no'?' · not finished':''}${l.notes?` · “${esc(String(l.notes).slice(0,90))}”`:''}. Today’s numbers come from your protocol.`}}
  if(!ph&&isTestW(w))return null;
  const e=Object.entries(S.logs).filter(([id,l])=>id!==s.id&&/^w\d+-\d$/.test(id)&&l.kind===s.kind&&slotOf(id,l)===s.slot&&(ph||!isTestW(weekNo(id))))
   .sort((a,b)=>a[1].date<b[1].date?1:a[1].date>b[1].date?-1:(b[1].u||0)-(a[1].u||0));
@@ -159,10 +190,10 @@ function form(id,kind,title,p,L,hint=''){
  const v0=k=>L&&L[k]!=null?L[k]:p[k],v=k=>esc(v0(k));
  const f=(lab,k,t='text',ex='')=>`<div class="field"><label>${lab}</label><input data-k="${k}" type="${t}" ${ex} value="${v(k)}"></div>`;
  const sel=(lab,k,arr)=>`<div class="field"><label>${lab}</label><select data-k="${k}"><option value="">Choose…</option>${arr.map(([a,b])=>`<option value="${a}" ${String(v0(k)??'')===String(a)?'selected':''}>${b}</option>`).join('')}</select></div>`;
- const run=f('Warm-up','warm')+f('Work speed (km/h)','spd','number','step="0.1"')+f('Recovery speed (km/h)','rec','number','step="0.1"')+f('Reps done','reps','number')+f('Incline %','inc','number','step="0.5"')+f('Distance km (optional)','dist','number','step="0.01"');
+ const run=f('Warm-up','warm')+f('Work speed (km/h)','spd','number','step="0.1"')+f('Recovery speed (km/h)','rec','number','step="0.1"')+f('Reps / blocks done','reps','number')+f('Minutes per work rep','wmin','number','step="0.5"')+f('Rest between reps (min)','rmin','number','step="0.5"')+f('Speeds per rep, if they vary','spds')+f('Incline %','inc','number','step="0.5"')+f('Distance km (optional)','dist','number','step="0.01"');
  const pu=f('Reps per set, e.g. 5,5,4,4','sets')+f('Max strict reps in one set','max','number');
  const eff=Array.from({length:10},(_,i)=>[i+1,`${i+1}/10`]);
- return `<div class="journal" data-id="${id}" data-kind="${kind}" data-title="${esc(title)}">${hint?`<p class="muted" style="margin:0 0 8px">${hint}</p>`:''}<div class="grid">${f('Date','date','date')}${f('Total minutes','dur','number')}${kind==='run'?run:pu}${f('Avg / max HR (optional)','hr')}${sel('Effort','effort',eff)}${kind==='run'?sel('How did it feel?','feel',[['easy','Too easy'],['ok','Just right'],['hard','Too hard']]):''}</div>
+ return `<div class="journal" data-id="${id}" data-kind="${kind}" data-title="${esc(title)}">${hint?`<p class="muted" style="margin:0 0 8px">${hint}</p>`:''}<div class="grid">${f('Date','date','date')}${f('Total minutes','dur','number')}${kind==='run'?run:pu}${f('Avg / max HR (optional)','hr')}${sel('Effort','effort',eff)}${kind==='run'?sel('How did it feel?','feel',[['easy','Too easy'],['ok','Just right'],['hard','Too hard']]):''}${kind==='run'&&/^w\d+-[02]$/.test(id)&&weekNo(id)>=PS?sel('Finished as planned?','fin',[['yes','Yes, completed'],['no','No, repeat this protocol']]):''}</div>
  <textarea data-k="notes" placeholder="Journal: breathing, legs, form, pace changes, anything to adjust next time">${v('notes')}</textarea>
  <div class="toolbar"><button class="primary" data-save>Save session</button>${L?`<button class="danger" data-del="${id}">Clear log</button>`:''}<span class="muted"></span></div></div>`}
 function card(s,i,ss){const L=S.logs[s.id],ul=ss.filter(x=>!S.logs[x.id]),k=ul.indexOf(s);
@@ -171,14 +202,14 @@ function curWeek(){const d=(new Date(today())-new Date(S.start))/6048e5;return M
 let cur=curWeek(),lk='run',lid=null;
 function histRow([id,l]){
  const w=weekOf(l.date),opts=week(w).filter(s=>s.kind===l.kind&&s.id!==id&&!S.logs[s.id]);
- return `<div class="log"><b>${esc(l.title)}</b><span class="muted">${esc(l.date)} · ${esc(l.dur||'?')} min${l.kind==='run'?` · ${esc(l.reps||'?')} reps @ ${esc(l.spd||'?')} km/h, rec ${esc(l.rec||'–')}, incline ${esc(l.inc||'–')}%${l.dist?`, ${esc(l.dist)} km`:''}${l.feel?` · felt ${esc(l.feel)}`:''}`:` · sets ${esc(l.sets||'–')}, max ${esc(l.max||'–')}`}${l.effort?` · effort ${esc(l.effort)}/10`:''}${l.hr?` · HR ${esc(l.hr)}`:''}</span><span class="muted slot">Counts as: ${slotLabel(id)}</span>${l.notes?`<p style="margin:4px 0">${esc(l.notes)}</p>`:''}
+ return `<div class="log"><b>${esc(l.title)}</b><span class="muted">${esc(l.date)} · ${esc(l.dur||'?')} min${l.kind==='run'?` · ${esc(l.reps||'?')}${l.wmin?` × ${esc(l.wmin)} min`:' reps'} @ ${esc(l.spds||l.spd||'?')} km/h, rec ${esc(l.rec||'–')}, incline ${esc(l.inc||'–')}%${l.dist?`, ${esc(l.dist)} km`:''}${l.feel?` · felt ${esc(l.feel)}`:''}${l.fin==='no'?' · repeat':''}`:` · sets ${esc(l.sets||'–')}, max ${esc(l.max||'–')}`}${l.effort?` · effort ${esc(l.effort)}/10`:''}${l.hr?` · HR ${esc(l.hr)}`:''}</span><span class="muted slot">Counts as: ${slotLabel(id)}</span>${l.notes?`<p style="margin:4px 0">${esc(l.notes)}</p>`:''}
  <div class="toolbar" style="margin-top:6px"><select data-mv="${id}" aria-label="Move this session to another slot"><option value="">Move to…</option><option value="x">Extra session (not in plan)</option>${opts.map(s=>`<option value="${s.id}">Week ${w+1}: ${esc(s.title)}</option>`).join('')}</select><button class="danger" data-del="${id}">Clear</button></div></div>`}
 function render(){
  const wk=$('#wk');if(!wk.options.length)for(let i=0;i<N;i++)wk.add(new Option(`Week ${i+1}`,i));wk.value=cur;
  const ss=ordered(cur),done=ss.filter(s=>S.logs[s.id]).length,orph=Object.entries(S.logs).filter(([id])=>id.startsWith(`w${cur}-`)&&!ss.some(s=>s.id===id));
- $('#wkTitle').textContent=`Week ${cur+1} of ${N} · Month ${Math.floor(cur/4)+1}${PH.includes(cur)?' · easy + test week':isTestW(cur)?' · test week':''}`;
- $('#wkFocus').textContent=FOCUS[Math.min(4,Math.floor(cur/4))]+(PH.includes(cur)?' Easy week: one easy run and a max pull-up test.':isTestW(cur)?' Test week: lighter training, then measure.':'');
- $('#wkBar').style.width=done/ss.length*100+'%';$('#wkText').textContent=`${done} of ${ss.length} sessions logged. VO2 max speed this week: ${sp(cur)} km/h`;
+ $('#wkTitle').textContent=`Week ${cur+1}${cur<PS?` of ${N0} · Month ${Math.floor(cur/4)+1}`:' · run protocol'}${PH.includes(cur)?' · easy + test week':isTestW(cur)?' · test week':''}`;
+ $('#wkFocus').textContent=cur>=PS?`Run protocol: VO2 max stage ${stage(cur,'vo2')} of 12, tempo stage ${stage(cur,'tempo')} of 12. A stage repeats until you finish it. Pull-ups unchanged.`+(isTestW(cur)?' Pull-up test this week.':''):FOCUS[Math.min(4,Math.floor(cur/4))]+(PH.includes(cur)?' Easy week: one easy run and a max pull-up test.':isTestW(cur)?' Test week: lighter training, then measure.':'');
+ $('#wkBar').style.width=(ss.length?done/ss.length*100:0)+'%';$('#wkText').textContent=`${done} of ${ss.length} sessions logged.${cur<PS?` VO2 max speed this week: ${sp(cur)} km/h`:''}`;
  $('#sessions').innerHTML=ss.map((s,i)=>card(s,i,ss)).join('')+(orph.length?`<div class="notice" style="margin:9px 0"><b>Also logged this week:</b> ${orph.map(([id,l])=>`${esc(l.title)} (${fmtD(l.date)})`).join('; ')}. Move or clear these in History.</div>`:'');
  const all=Object.entries(S.logs).filter(([id,l])=>slotOf(id,l)!=='easy').map(x=>x[1]),sp0=all.filter(x=>x.kind==='run'&&+x.spd).map(x=>+x.spd);
  $('#mRun').textContent=sp0.length?Math.max(...sp0)+' km/h':'–';$('#mPu').textContent=curMax()+' / 20';
@@ -190,25 +221,25 @@ function render(){
 function renderInsights(){
  const el=$('#insights'),E=Object.entries(S.logs),L=E.map(x=>x[1]),c=weekOf(today()),s=n=>n===1?'':'s';
  if(!L.length){el.innerHTML='<h2>Your progress</h2><p class="muted">Log your first session and your summary will appear here.</p>';return}
- const rs=E.filter(([id,l])=>l.kind==='run'&&+l.spd&&slotOf(id,l)!=='easy').map(x=>+x[1].spd),best=rs.length?Math.max(...rs):0,cm=curMax();
+ const tr=E.filter(([id,l])=>l.kind==='run'&&+l.spd&&slotOf(id,l)==='tempo').map(x=>+x[1].spd),rs0=E.filter(([id,l])=>l.kind==='run'&&+l.spd&&slotOf(id,l)!=='easy').map(x=>+x[1].spd),rs=tr.length?tr:rs0,best=rs.length?Math.max(...rs):0,cm=curMax();
  const wk=[];for(let w=0;w<=c;w++){const b=week(w);wk.push({n:b.length,d:b.filter(x=>S.logs[x.id]).length})}
  const past=wk.slice(0,c),pp=past.reduce((a,x)=>a+x.n,0),pd=past.reduce((a,x)=>a+x.d,0),now=wk[c];
  let streak=0;for(let w=c;w>=0;w--){if(wk[w].d>=Math.min(3,wk[w].n))streak++;else if(w!==c)break}
  const mins=L.filter(l=>l.kind==='run').reduce((a,l)=>a+(+l.dur||0),0);
  const reps=L.filter(l=>l.kind==='pu').reduce((a,l)=>a+(String(l.sets||'').split(/[^0-9]+/).filter(Boolean).reduce((t,x)=>t+ +x,0)||+l.max||0),0);
  const t55=E.filter(([id,l])=>l.kind==='run'&&+l.dist>=5&&+l.spd).map(x=>+x[1].dist/+x[1].spd*60),b55=t55.length?Math.min(...t55):0;
- const dp=cm-S.pu0,dr=best?r1(best-S.v0):0,planR=S.v0+(GOAL-S.v0)*c/(N-1),planP=S.pu0+(20-S.pu0)*c/N;
+ const dp=cm-S.pu0,dr=best?r1(best-S.v0):0,planR=c>=PS?PROTO.tempo[Math.min(11,stage(c,'tempo')-1)].v:S.v0+(GOAL-S.v0)*c/(N0-1),planP=S.pu0+(20-S.pu0)*c/N0;
  const st=(v,ahead,behind)=>v>=ahead?'ahead of plan':v>=behind?'on plan':'a little behind plan';
- const rSt=best?st(best-planR,.3,-.3):'',pSt=st(cm-planP,1,-1),left=Math.max(0,N-1-c);
+ const rSt=best?st(best-planR,.3,-.3):'',pSt=st(cm-planP,1,-1),left=c>=PS?Math.max(0,12-stage(c,'tempo')):Math.max(0,N0-1-c);
  const head=now.d===now.n?`Week ${c+1} is complete. Well done.`:streak>=3?`${streak} weeks in a row of showing up. Consistency is what builds this.`
   :dp>0&&dr>0?`Both numbers are moving: pull-ups +${dp}, work speed +${dr} km/h.`:dp>0?`Your pull-up max is up ${dp} rep${s(dp)} since you started.`:dr>0?`Your work speed is up ${dr} km/h since you started.`:'Every logged session is a deposit. Keep showing up.';
- const body=`${best?`Run speed is ${rSt} (${best} km/h, about ${r1(planR)} planned by now). `:''}Pull-ups are ${pSt} (${cm}, about ${Math.round(planP)} planned by now).${/behind/.test(rSt+pSt)?' A little behind is normal: protect your form, rest well, and the numbers follow.':''} ${left?`${left} week${s(left)} to go: ${Math.max(0,20-cm)} more rep${s(Math.max(0,20-cm))}${best?` and ${r1(Math.max(0,GOAL-best))} km/h`:''} to reach your goals.`:'This is the final week. Go and run your goal attempt.'}`;
+ const body=`${best?`Run speed is ${rSt} (${best} km/h, about ${r1(planR)} planned by now). `:''}Pull-ups are ${pSt} (${cm}, about ${Math.round(planP)} planned by now).${/behind/.test(rSt+pSt)?' A little behind is normal: protect your form, rest well, and the numbers follow.':''} ${left?`${left} week${s(left)} to go: ${Math.max(0,20-cm)} more rep${s(Math.max(0,20-cm))}${best?` and ${r1(Math.max(0,GOAL-best))} km/h`:''} to reach your goals.`:c>=PS&&stage(c,'tempo')>12?'Your tempo protocol is complete. Great work.':'This is the final week. Go and run your goal attempt.'}`;
  const pct=(a,b)=>Math.max(0,Math.min(100,Math.round(a/Math.max(b,.1)*100))),pr=pct(best-S.v0,GOAL-S.v0),pu=pct(cm-S.pu0,20-S.pu0);
  const n=wk.length,W=320,H=86,step=(W-20)/n,bw=Math.min(24,step*.62),mx=Math.max(...wk.map(x=>x.n),1),u=(H-30)/mx;
  const bars=wk.map((x,i)=>{const X=10+i*step+(step-bw)/2;return `<rect x="${X}" y="${H-18-x.n*u}" width="${bw}" height="${x.n*u}" rx="3" fill="#e6ebe5"/><rect x="${X}" y="${H-18-x.d*u}" width="${bw}" height="${x.d*u}" rx="3" fill="${x.d>=x.n?'#1f6b4d':'#8fc2a8'}"/><text x="${X+bw/2}" y="${H-5}" font-size="8" text-anchor="middle" fill="${i===c?'#c56c35':'#66736b'}">${i+1}</text>`}).join('');
  const stat=(b,l)=>`<div class="stat"><b>${b}</b><span>${l}</span></div>`;
  el.innerHTML=`<h2>Your progress</h2><div class="msg"><b>${head}</b>${body}</div>
- <div class="lbl"><span>Work speed</span><span class="muted">${best?best:'–'} of ${GOAL} km/h · started ${S.v0} · ${pr}%</span></div><div class="bar"><div style="width:${pr}%"></div></div>
+ <div class="lbl"><span>${tr.length?'Tempo speed':'Work speed'}</span><span class="muted">${best?best:'–'} of ${GOAL} km/h · started ${S.v0} · ${pr}%</span></div><div class="bar"><div style="width:${pr}%"></div></div>
  <div class="lbl"><span>Strict pull-ups</span><span class="muted">${cm} of 20 · started ${S.pu0} · ${pu}%</span></div><div class="bar"><div style="width:${pu}%"></div></div>
  <div class="stats">${stat(L.length,'sessions logged')}${stat(pp?Math.round(pd/pp*100)+'%':'–','plan done, past weeks')}${stat(streak+' wk','current streak')}${stat(now.d+' / '+now.n,'this week')}${stat(mins>=120?(mins/60).toFixed(1)+' h':Math.round(mins)+' min','running time')}${stat(reps,'pull-up reps logged')}</div>
  ${b55?`<p class="muted" style="margin:0 0 8px">Best 5.5 km checkpoint: <b>${mmss(b55)}</b> (goal under 28:00).</p>`:''}
